@@ -8,7 +8,7 @@
 set -euo pipefail
 
 PORT="${HEIPIK_CHROME_PORT:-9322}"
-PROFILE_DIR="${HEIPIK_STUDIO_ROOT:-./heipik-studio}/chrome-ops-profile"
+PROFILE_DIR="${STUDIO_ROOT:-./video-studio}/chrome-ops-profile"
 CHROME_APP="/Applications/Google Chrome Beta.app"
 START_URL="${1:-https://creator.douyin.com/creator-micro/content/manage}"
 

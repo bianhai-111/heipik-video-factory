@@ -1,0 +1,12 @@
+[
+  {
+    "id": "shot1_cinema_dusk_skyline",
+    "aspect": "9:16",
+    "prompt": "Cinematic IMAX golden hour aerial drone shot gliding smoothly between sleek glass skyscrapers, warm sunset reflections, photorealistic, 24fps film grain, zero text"
+  },
+  {
+    "id": "shot2_unmanned_desk",
+    "aspect": "9:16",
+    "prompt": "Warm dusk modern minimalist creator desk with a sleek open laptop glowing softly beside a ceramic coffee cup, slow dolly push-in, photorealistic, shallow depth of field, zero text"
+  }
+]

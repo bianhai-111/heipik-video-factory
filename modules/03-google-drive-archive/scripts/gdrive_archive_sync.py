@@ -25,9 +25,9 @@ import time
 from pathlib import Path
 from typing import Dict, List, Optional
 
-SCRIPTS_DIR = Path("${HEIPIK_STUDIO_ROOT:-./heipik-studio}/pipeline/scripts")
+SCRIPTS_DIR = Path("${STUDIO_ROOT:-./video-studio}/pipeline/scripts")
 QUEUE_SCRIPT = SCRIPTS_DIR / "gdrive_archive_queue.py"
-QUEUE_JSON = Path("${HEIPIK_STUDIO_ROOT:-./heipik-studio}/registry/cloud_archive_queue.json")
+QUEUE_JSON = Path("${STUDIO_ROOT:-./video-studio}/registry/cloud_archive_queue.json")
 FOLDER_MIME = "application/vnd.google-apps.folder"
 ID_RE = re.compile(r"\(ID:\s*([A-Za-z0-9_-]+)\)")
 

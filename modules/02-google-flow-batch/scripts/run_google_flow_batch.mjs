@@ -23,12 +23,12 @@ import http from 'node:http';
 import { execSync, spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 
-const require = createRequire('${HEIPIK_STUDIO_ROOT:-./heipik-studio}/motion-engine/package.json');
+const require = createRequire('${STUDIO_ROOT:-./video-studio}/motion-engine/package.json');
 const WebSocket = require('ws');
 
 const CDP_HOST = 'http://127.0.0.1:9322';
-const ENSURE_CHROME = '${HEIPIK_STUDIO_ROOT:-./heipik-studio}/pipeline/scripts/ensure_chrome_ops.sh';
-const SHEET_SCRIPT = '${HEIPIK_STUDIO_ROOT:-./heipik-studio}/pipeline/scripts/make_contact_sheet.py';
+const ENSURE_CHROME = '${STUDIO_ROOT:-./video-studio}/pipeline/scripts/ensure_chrome_ops.sh';
+const SHEET_SCRIPT = '${STUDIO_ROOT:-./video-studio}/pipeline/scripts/make_contact_sheet.py';
 
 function parseArgs(argv) {
   const out = { timeoutSec: 300, pollSec: 8, dryRun: false };

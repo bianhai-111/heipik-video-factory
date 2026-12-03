@@ -19,8 +19,8 @@ import sys
 from pathlib import Path
 from typing import Dict, List, Optional
 
-STUDIO_ROOT = Path("${HEIPIK_STUDIO_ROOT:-./heipik-studio}")
-DESKTOP_ROOT = Path("${HEIPIK_DESKTOP_OUT:-./output/desktop}")
+STUDIO_ROOT = Path("${STUDIO_ROOT:-./video-studio}")
+DESKTOP_ROOT = Path("${DESKTOP_DELIVERY_DIR:-./Desktop/Video-Delivery}")
 QUEUE_PATH = STUDIO_ROOT / "registry" / "cloud_archive_queue.json"
 LOCK_PATH = STUDIO_ROOT / "registry" / ".cloud_archive_queue.lock"
 GDRIVE_ROOT_NAME = "黑皮K-账号运营"

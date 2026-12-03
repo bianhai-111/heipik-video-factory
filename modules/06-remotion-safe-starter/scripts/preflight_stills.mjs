@@ -15,7 +15,7 @@ import fs from 'fs';
 import { execSync } from 'child_process';
 import { createRequire } from 'module';
 
-const MOTION_ROOT = '${HEIPIK_STUDIO_ROOT:-./heipik-studio}/motion-engine';
+const MOTION_ROOT = '${STUDIO_ROOT:-./video-studio}/motion-engine';
 const require = createRequire(path.join(MOTION_ROOT, 'package.json'));
 const { bundle } = require('@remotion/bundler');
 const { selectComposition, renderStill, openBrowser } = require('@remotion/renderer');

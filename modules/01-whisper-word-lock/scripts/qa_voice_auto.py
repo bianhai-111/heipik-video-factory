@@ -9,7 +9,7 @@
      - 全绿切片无需大模型 read_file 逐条听，仅亲耳复听标红句 + 合轨前 20s！
   2. 【6.0 升级】毫秒级逐字时间轴 (`word_timeline.json`)：
      - 利用 whisper-cli `-ojf` 在同一次推理中零额外成本导出每个中文字/英文词的毫秒起止时间；
-     - 若 audio-dir 中存在 `heipik_voice_v2.py` 生成的 `timeline.json`，自动叠加每句全局偏移，
+     - 若 audio-dir 中存在 `your_tts_or_mic_pipeline.py` 生成的 `timeline.json`，自动叠加每句全局偏移，
        输出全片精确到 30fps 帧号的 `word_timeline.json`（让红章、巨字、荧光笔、Foley 精准卡在关键词出口那一帧！）。
 
 用法：
@@ -28,7 +28,7 @@ import subprocess
 import sys
 import tempfile
 
-STUDIO_ROOT = "${HEIPIK_STUDIO_ROOT:-./heipik-studio}"
+STUDIO_ROOT = "${STUDIO_ROOT:-./video-studio}"
 LOCAL_LOCK = os.path.join(STUDIO_ROOT, "assets", "voice", ".local_mlx_tts.lock")
 WHISPER_MODEL = os.path.join(STUDIO_ROOT, "models", "whisper", "ggml-small-q5_1.bin")
 FPS = 30
@@ -195,7 +195,7 @@ def check_one(cid: str, wav_path: str, expected_text: str, whisper_bin: str, mod
 
 
 def load_clip_offsets_ms(audio_dir: str) -> dict:
-    """Read timeline.json produced by heipik_voice_v2.py to compute absolute ms offsets."""
+    """Read timeline.json produced by your_tts_or_mic_pipeline.py to compute absolute ms offsets."""
     offsets = {}
     tpath = os.path.join(audio_dir, "timeline.json")
     if not os.path.exists(tpath):
