@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 黑皮K 外部持久化发布浏览器启动与保活脚本
+# VideoFactory 外部持久化发布浏览器启动与保活脚本
 # 作用：通过 macOS LaunchServices (open -na) 独立启动 Google Chrome Beta（PPID=1），
 #      与 Antigravity / MCP 生命周期完全解耦 —— 关闭或重启反重力绝不关闭该浏览器！
 # 端口：http://127.0.0.1:9322 （专属端口，避开系统默认 9222 冲突）
@@ -8,12 +8,12 @@
 set -euo pipefail
 
 PORT="${HEIPIK_CHROME_PORT:-9322}"
-PROFILE_DIR="${STUDIO_ROOT:-./video-studio}/chrome-ops-profile"
+PROFILE_DIR="${CHROME_OPS_PROFILE_DIR:-$HOME/.video-factory-chrome-profile}"
 CHROME_APP="/Applications/Google Chrome Beta.app"
 START_URL="${1:-https://creator.douyin.com/creator-micro/content/manage}"
 
 if curl -sf "http://127.0.0.1:${PORT}/json/version" >/dev/null 2>&1; then
-  echo "[OK] 黑皮K 独立发布浏览器已在 http://127.0.0.1:${PORT} 运行中"
+  echo "[OK] VideoFactory 独立发布浏览器已在 http://127.0.0.1:${PORT} 运行中"
   curl -sf "http://127.0.0.1:${PORT}/json/version"
   exit 0
 fi
@@ -52,7 +52,7 @@ open -na "${CHROME_APP}" --args \
 
 for i in $(seq 1 40); do
   if curl -sf "http://127.0.0.1:${PORT}/json/version" >/dev/null 2>&1; then
-    echo "[OK] 黑皮K 独立持久化发布浏览器已启动（PPID=1，不随反重力关闭）：http://127.0.0.1:${PORT}"
+    echo "[OK] VideoFactory 独立持久化发布浏览器已启动（PPID=1，不随反重力关闭）：http://127.0.0.1:${PORT}"
     curl -sf "http://127.0.0.1:${PORT}/json/version"
     exit 0
   fi

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-黑皮K 5.8 · 素材/抽帧一键拼联系表工具 (make_contact_sheet.py)
+VideoFactory · 素材/抽帧一键拼联系表工具 (make_contact_sheet.py)
 ------------------------------------------------------------
 核心省 Token 原理（零视觉降级）：
   以前：大模型逐张 `read_file` 看 20–30 张素材/视频截帧 -> 灌入 30 倍多模态图片 Token 且污染后续每步历史。
@@ -138,7 +138,7 @@ def build_sheet(tiles, out_path: str, cols: int = 4, cell_w: int = 380, cell_h: 
 
 
 def main():
-    ap = argparse.ArgumentParser(description="黑皮K 5.8 省Token素材与视频抽帧联系表生成器")
+    ap = argparse.ArgumentParser(description="VideoFactory 省Token素材与视频抽帧联系表生成器")
     ap.add_argument("--dir", help="递归扫描图片目录")
     ap.add_argument("--files", nargs="+", help="显式指定图片文件列表")
     ap.add_argument("--videos", nargs="+", help="指定视频文件列表（按时间抽帧拼表）")
@@ -146,7 +146,7 @@ def main():
     ap.add_argument("--max-per-video", type=int, default=4, help="每段视频最多抽几帧（默认 4）")
     ap.add_argument("--cols", type=int, default=4, help="列数（默认 4）")
     ap.add_argument("--out", required=True, help="输出联系表 jpg 路径")
-    ap.add_argument("--title", default="黑皮K 5.8 素材联系表", help="联系表标题")
+    ap.add_argument("--title", default="VideoFactory 素材联系表", help="联系表标题")
     args = ap.parse_args()
 
     tiles = []

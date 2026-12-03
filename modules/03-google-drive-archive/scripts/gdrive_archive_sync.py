@@ -1,23 +1,20 @@
 #!/usr/bin/env python3
 """
-黑皮K 全系列自动巡检与 Google Drive 分类归档同步器（配合官方 gdrive 插件 CLI）
+VideoFactory · 通用自动巡检与 Google Drive 分类归档同步器（配合官方 gdrive CLI）
 
 流程：
-1. 自动调用 gdrive_archive_queue.py scan，兜底纳入所有并行窗口新产出的期数。
-2. 确保 Google Drive:/黑皮K-账号运营/ 及 5 大栏目分类目录存在（幂等不重名）。
+1. 自动调用同目录 gdrive_archive_queue.py scan，兜底纳入新产出的期数。
+2. 确保 Google Drive:/<GDRIVE_ROOT_NAME>/ 及各自定义分类目录存在（幂等不重名）。
 3. 对全部已满 3 天（>= 72h）的期数：
    - 先自动清理任何残留的 20s/30s 样片、测试片等非正片附属文件；
-   - 在对应栏目下创建/复用 <期数文件夹>；
-   - 逐个上传核心正式资产（仅最终正片 .mp4/.mov + 正式双封面 .jpg/.png/.webp，绝不上传 .md/.txt/.srt 或任何测试附属文件！），断点幂等不重传；
+   - 逐个上传核心正式资产（仅最终正片 .mp4/.mov + 正式封面 .jpg/.png/.webp），断点幂等不重传；
    - 拉取远端文件清单做「文件名 + 字节数 100% 核验」；
-   - 核验通过后调用 mark-uploaded 回写云端 Folder/File ID，并在桌面自动生成
-     `打开Google云盘完整原片.webloc`（0.3 KB，双击直接打开云盘原片）；
-   - 按主理人确认的 <= 10 MB 本地轻量策略：保留 <= 10 MB 资产（封面/文案/.webloc/小视频），
-     仅把已核验上云且 > 10 MB 的大视频安全移入废纸篓释放本地空间。
+   - 核验通过后在本地生成 0.3 KB `打开Google云盘完整原片.webloc`，并将 >10MB 大视频安全移入废纸篓释放空间。
 """
 
 import argparse
 import json
+import os
 import re
 import subprocess
 import sys
@@ -25,9 +22,11 @@ import time
 from pathlib import Path
 from typing import Dict, List, Optional
 
-SCRIPTS_DIR = Path("${STUDIO_ROOT:-./video-studio}/pipeline/scripts")
+SCRIPTS_DIR = Path(__file__).resolve().parent
 QUEUE_SCRIPT = SCRIPTS_DIR / "gdrive_archive_queue.py"
-QUEUE_JSON = Path("${STUDIO_ROOT:-./video-studio}/registry/cloud_archive_queue.json")
+STUDIO_ROOT = Path(os.environ.get("VIDEO_FACTORY_ROOT", "./video-factory")).expanduser()
+QUEUE_JSON = STUDIO_ROOT / "registry" / "cloud_archive_queue.json"
+DEFAULT_GDRIVE_ROOT = os.environ.get("GDRIVE_ROOT_NAME", "VideoFactory-Archive")
 FOLDER_MIME = "application/vnd.google-apps.folder"
 ID_RE = re.compile(r"\(ID:\s*([A-Za-z0-9_-]+)\)")
 
@@ -100,7 +99,7 @@ def gdrive_upload(local_path: str, parent_id: str) -> str:
 
 
 def ensure_drive_taxonomy(data: Dict) -> tuple[str, Dict[str, str]]:
-    root_name = data.get("gdrive_root_name", "黑皮K-账号运营")
+    root_name = data.get("gdrive_root_name") or DEFAULT_GDRIVE_ROOT
     root_id = data.get("gdrive_root_id")
     if not root_id:
         root_id = gdrive_mkdir(root_name)
@@ -130,14 +129,14 @@ def verify_remote_size(file_id: str, expected_bytes: int, remote_item: Optional[
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="黑皮K 全系列满 3 天自动归档 Google Drive 同步脚本")
+    parser = argparse.ArgumentParser(description="VideoFactory · 满 72h 自动归档 Google Drive 同步脚本")
     parser.add_argument("--dry-run", action="store_true", help="仅打印到期清单，不上传也不清理")
     parser.add_argument("--no-prune", action="store_true", help="上传核验后暂不移出 >10MB 本地大视频")
     parser.add_argument("--max-mb", type=float, default=10.0, help="本地保留大小上限（默认 10 MB）")
     parser.add_argument("--only-key", default="", help="可选：只同步指定 key")
     args = parser.parse_args()
 
-    # 1. 兜底扫描桌面 5 大栏目
+    # 1. 兜底扫描交付目录各分类
     scan_res = run_cmd([sys.executable, str(QUEUE_SCRIPT), "scan"])
     print(scan_res.stdout.strip(), flush=True)
 
@@ -152,7 +151,7 @@ def main() -> None:
         print("[OK] 当前没有已满 3 天（>= 72h）待上传的期数。", flush=True)
         return
 
-    print(f"[SYNC] 发现 {len(ready)} 期已满 3 天，准备按栏目分类归档至 Google Drive：", flush=True)
+    print(f"[SYNC] 发现 {len(ready)} 期已满 3 天，准备按分类归档至 Google Drive：", flush=True)
     for it in ready:
         print(f"  - {it['key']} ({it['total_size_mb']} MB, {len(it['deliverables'])} 个文件)", flush=True)
 
@@ -160,8 +159,9 @@ def main() -> None:
         print("[DRY-RUN] 预览结束，未执行上传。", flush=True)
         return
 
-    # 3. 确保根目录与 5 大栏目分类存在
+    # 3. 确保根目录与分类目录存在
     q_state = json.loads(QUEUE_JSON.read_text(encoding="utf-8"))
+    root_name = q_state.get("gdrive_root_name") or DEFAULT_GDRIVE_ROOT
     root_id, series_ids = ensure_drive_taxonomy(q_state)
 
     # 4. 逐期上传 + 字节核验 + 写 .webloc + 释放 >10MB 大视频
@@ -175,7 +175,7 @@ def main() -> None:
         parent_series_id = series_ids.get(series_folder) or gdrive_mkdir(series_folder, parent_id=root_id)
         print(f"\n>>> 开始归档: {key}", flush=True)
         ep_folder_id = gdrive_mkdir(episode, parent_id=parent_series_id)
-        print(f"  [FOLDER] Google Drive:/黑皮K-账号运营/{series_folder}/{episode} (ID: {ep_folder_id})", flush=True)
+        print(f"  [FOLDER] Google Drive:/{root_name}/{series_folder}/{episode} (ID: {ep_folder_id})", flush=True)
 
         existing_items = {x["name"]: x for x in gdrive_ls(ep_folder_id) if x.get("mimeType") != FOLDER_MIME}
         uploaded_ids: Dict[str, str] = {}

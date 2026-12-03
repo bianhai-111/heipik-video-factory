@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-黑皮K 5.6 · 全片 0 闪屏 / 0 花屏 / 0 GPU 掉块逐帧自动审计工具 (glitch_frame_audit.py)
+VideoFactory · 全片 0 闪屏 / 0 花屏 / 0 GPU 掉块逐帧自动审计工具 (glitch_frame_audit.py)
 ---------------------------------------------------------------------------------
 检测并拦截无头 Chromium/Remotion 渲染中偶发的 3 类致命视觉瑕疵：
   1. 空白/单色闪帧（Blank Flash）：某帧空间标准差骤降（如掉成纯背景色）

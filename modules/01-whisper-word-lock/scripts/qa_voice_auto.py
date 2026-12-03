@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-黑皮K 6.0 · 超低内存自动配音听检 + 毫秒级逐字卡点生成器 (qa_voice_auto.py)
+VideoFactory · 超低内存自动配音听检 + 毫秒级逐字卡点生成器 (qa_voice_auto.py)
 --------------------------------------------------------------------------
 核心能力（单次 Metal Whisper 推理一箭双雕，峰值仅 ~0.52GB，与 IndexTTS-2 互斥零增峰值内存！）：
   1. 自动配音质检（省 90% 音频听检 Token）：
@@ -28,9 +28,9 @@ import subprocess
 import sys
 import tempfile
 
-STUDIO_ROOT = "${STUDIO_ROOT:-./video-studio}"
-LOCAL_LOCK = os.path.join(STUDIO_ROOT, "assets", "voice", ".local_mlx_tts.lock")
-WHISPER_MODEL = os.path.join(STUDIO_ROOT, "models", "whisper", "ggml-small-q5_1.bin")
+STUDIO_ROOT = os.path.expanduser(os.environ.get("VIDEO_FACTORY_ROOT", "."))
+LOCAL_LOCK = os.path.expanduser(os.environ.get("VOICE_LOCK_FILE", "/tmp/.video_factory_voice.lock"))
+WHISPER_MODEL = os.path.expanduser(os.environ.get("WHISPER_MODEL", os.path.join(STUDIO_ROOT, "models", "whisper", "ggml-small-q5_1.bin")))
 FPS = 30
 
 CN_NUM_MAP = {
@@ -295,7 +295,7 @@ def lookup_keyword(word_timeline_path: str, keyword: str):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="黑皮K 6.0 低内存自动配音听检 + 毫秒级逐字卡点生成器")
+    ap = argparse.ArgumentParser(description="VideoFactory 低内存自动配音听检 + 毫秒级逐字卡点生成器")
     ap.add_argument("--script", help="script_av.json 路径")
     ap.add_argument("--audio-dir", help="切片 WAV 目录")
     ap.add_argument("--wav", help="单条 WAV 路径")

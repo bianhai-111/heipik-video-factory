@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
 """
-黑皮K 全系列多窗口共享「发后留存 3 天 -> Google Drive 分类归档」调度队列管理器
+VideoFactory · 通用「发后留存 72h -> Google Drive 分类归档」调度队列管理器
 
 职责：
-1. 所有并行对话窗口（01 独立开发实收 / 02 AI独游 / 03 GitHub开源 / 04 商业美股 / 05 AI自动运营）
-   在成片发布上抖音等平台后，统一登记到 registry/cloud_archive_queue.json（fcntl 文件锁并发安全）。
-2. 默认锁定 72 小时（3 天）冷静期，确保桌面目录完整保留，供主理人从容手动发往 X (@BIANHAI123)。
-3. 满 72 小时后，通过 `due` 输出精确待上传清单（仅筛选正式成片/双封面/发布包，过滤临时预览与系统文件），
-   配合官方 Google Drive 插件按 1:1 栏目分类上传，核验完成后调用 `mark-uploaded` 闭环记录。
+1. 多窗口并发安全（fcntl 文件锁），将成片目录登记到 registry/cloud_archive_queue.json。
+2. 默认锁定 72 小时留存期（方便多平台手动/定时分发），满 3 天自动归档至 Google One 云盘。
+3. 严格白名单：仅上传正式成片（.mp4/.mov）与正式封面（.jpg/.png/.webp），自动跳过测试/样片/临时文件；
+   核验上云成功后在原位生成 0.3 KB `.webloc` 快捷方式，双击直达云端原片，彻底解放本地硬盘。
 """
 
 import argparse
@@ -19,25 +18,17 @@ import sys
 from pathlib import Path
 from typing import Dict, List, Optional
 
-STUDIO_ROOT = Path("${STUDIO_ROOT:-./video-studio}")
-DESKTOP_ROOT = Path("${DESKTOP_DELIVERY_DIR:-./Desktop/Video-Delivery}")
+STUDIO_ROOT = Path(os.environ.get("VIDEO_FACTORY_ROOT", "./video-factory")).expanduser()
+DESKTOP_ROOT = Path(os.environ.get("VIDEO_DELIVERY_DIR", "./Desktop/Video-Delivery")).expanduser()
 QUEUE_PATH = STUDIO_ROOT / "registry" / "cloud_archive_queue.json"
 LOCK_PATH = STUDIO_ROOT / "registry" / ".cloud_archive_queue.lock"
-GDRIVE_ROOT_NAME = "黑皮K-账号运营"
-RETENTION_HOURS = 72  # 3 天黄金留存期（供手发 X）
+GDRIVE_ROOT_NAME = os.environ.get("GDRIVE_ROOT_NAME", "VideoFactory-Archive")
+RETENTION_HOURS = int(os.environ.get("ARCHIVE_RETENTION_HOURS", "72"))
 TZ_CN = datetime.timezone(datetime.timedelta(hours=8))
-
-SERIES_MAP: Dict[str, str] = {
-    "01": "01-AI独立开发真实收入榜",
-    "02": "02-独立开发者AI游戏榜",
-    "03": "03-GitHub开源与AI实操专题",
-    "04": "04-黑皮K商业与美股深扒",
-    "05": "05-AI全自动运营实录",
-}
 
 SKIP_PREFIXES = (".", "preview_", "tmp_", "_tmp", "preflight_", "test_", "draft_")
 SKIP_NAMES = {".DS_Store", "Thumbs.db", "打开Google云盘完整原片.webloc"}
-# 主理人铁律：Google Drive 云盘严格只上传「最终正片 + 正式封面」，绝不上传 .md/.txt/.srt/样片/测试片等一切附属文件！
+# 严格白名单：仅上传「最终正片 + 正式封面」，不上传 .md/.txt/.srt/样片/测试片等附属文件
 VIDEO_EXTS = {".mp4", ".mov"}
 COVER_EXTS = {".jpg", ".jpeg", ".png", ".webp"}
 ALLOWED_EXTS = VIDEO_EXTS | COVER_EXTS
@@ -77,14 +68,15 @@ def format_dt(dt: datetime.datetime) -> str:
     return dt.astimezone(TZ_CN).isoformat(timespec="seconds")
 
 
-def resolve_series(series_arg: str) -> tuple[str, str]:
-    key = series_arg.strip()
-    if key in SERIES_MAP:
-        return key, SERIES_MAP[key]
-    for code, folder in SERIES_MAP.items():
-        if key == folder or key.startswith(f"{code}-"):
-            return code, folder
-    raise ValueError(f"未知栏目编号或名称: {series_arg!r}，可选: {list(SERIES_MAP.values())}")
+def resolve_series(series_arg: str, ep_dir: Optional[Path] = None) -> tuple[str, str]:
+    """支持任意自定义分类文件夹名；未指定时自动取上级目录名（零硬编码私有栏目）。"""
+    key = (series_arg or "").strip()
+    if not key and ep_dir is not None:
+        key = ep_dir.parent.name or "default"
+    if not key:
+        key = "default"
+    code = key.split("-", 1)[0] if "-" in key else key
+    return code, key
 
 
 def collect_deliverable_files(ep_dir: Path) -> List[Dict]:
@@ -172,7 +164,7 @@ def load_queue_unlocked() -> Dict:
             "retention_hours": RETENTION_HOURS,
             "gdrive_root_name": GDRIVE_ROOT_NAME,
             "gdrive_root_id": None,
-            "gdrive_series_folder_ids": {v: None for v in SERIES_MAP.values()},
+            "gdrive_series_folder_ids": {},
             "local_cleanup_policy": "keep_under_10mb_plus_webloc_after_verified_upload",
             "local_keep_max_mb": 10.0,
             "updated_at": format_dt(now_cn()),
@@ -207,8 +199,8 @@ def item_key(series_folder: str, episode: str) -> str:
 
 
 def cmd_register(args: argparse.Namespace) -> None:
-    code, series_folder = resolve_series(args.series)
     ep_dir = Path(args.dir).expanduser().resolve()
+    code, series_folder = resolve_series(getattr(args, "series", ""), ep_dir=ep_dir)
     if not ep_dir.exists():
         raise FileNotFoundError(f"目录不存在: {ep_dir}")
     episode = args.episode.strip() or ep_dir.name
@@ -271,45 +263,47 @@ def cmd_scan(args: argparse.Namespace) -> None:
             it = data["items"][k]
             if it.get("status") != "archived_to_gdrive" and is_skip_dir(it.get("episode", "")):
                 del data["items"][k]
-        for code, series_folder in SERIES_MAP.items():
-            sdir = DESKTOP_ROOT / series_folder
-            if not sdir.is_dir():
-                continue
-            for ep_dir in sorted(sdir.iterdir()):
-                if not ep_dir.is_dir() or is_skip_dir(ep_dir.name):
+        if DESKTOP_ROOT.is_dir():
+            for sdir in sorted(DESKTOP_ROOT.iterdir()):
+                if not sdir.is_dir() or is_skip_dir(sdir.name):
                     continue
-                files = collect_deliverable_files(ep_dir)
-                if not files:
-                    continue
-                key = item_key(series_folder, ep_dir.name)
-                if key not in data["items"]:
-                    pub_dt = latest_mtime_cn(ep_dir)
-                    archive_dt = pub_dt + datetime.timedelta(hours=RETENTION_HOURS)
-                    data["items"][key] = {
-                        "key": key,
-                        "series_code": code,
-                        "series_folder": series_folder,
-                        "episode": ep_dir.name,
-                        "local_dir": str(ep_dir),
-                        "gdrive_target_path": f"{GDRIVE_ROOT_NAME}/{series_folder}/{ep_dir.name}",
-                        "published_at": format_dt(pub_dt),
-                        "archive_after": format_dt(archive_dt),
-                        "retention_hours": RETENTION_HOURS,
-                        "status": "holding_for_x",
-                        "x_posted": False,
-                        "deliverables": files,
-                        "total_size_mb": round(sum(f["size_bytes"] for f in files) / (1024 * 1024), 2),
-                        "gdrive_folder_id": None,
-                        "gdrive_file_ids": {},
-                        "uploaded_at": None,
-                        "notes": "auto-discovered by scan",
-                    }
-                    added.append(key)
-                else:
-                    entry = data["items"][key]
-                    entry["deliverables"] = files
-                    entry["total_size_mb"] = round(sum(f["size_bytes"] for f in files) / (1024 * 1024), 2)
-                    refreshed.append(key)
+                series_folder = sdir.name
+                code = series_folder.split("-", 1)[0] if "-" in series_folder else series_folder
+                for ep_dir in sorted(sdir.iterdir()):
+                    if not ep_dir.is_dir() or is_skip_dir(ep_dir.name):
+                        continue
+                    files = collect_deliverable_files(ep_dir)
+                    if not files:
+                        continue
+                    key = item_key(series_folder, ep_dir.name)
+                    if key not in data["items"]:
+                        pub_dt = latest_mtime_cn(ep_dir)
+                        archive_dt = pub_dt + datetime.timedelta(hours=RETENTION_HOURS)
+                        data["items"][key] = {
+                            "key": key,
+                            "series_code": code,
+                            "series_folder": series_folder,
+                            "episode": ep_dir.name,
+                            "local_dir": str(ep_dir),
+                            "gdrive_target_path": f"{GDRIVE_ROOT_NAME}/{series_folder}/{ep_dir.name}",
+                            "published_at": format_dt(pub_dt),
+                            "archive_after": format_dt(archive_dt),
+                            "retention_hours": RETENTION_HOURS,
+                            "status": "holding_for_x",
+                            "x_posted": False,
+                            "deliverables": files,
+                            "total_size_mb": round(sum(f["size_bytes"] for f in files) / (1024 * 1024), 2),
+                            "gdrive_folder_id": None,
+                            "gdrive_file_ids": {},
+                            "uploaded_at": None,
+                            "notes": "auto-discovered by scan",
+                        }
+                        added.append(key)
+                    else:
+                        entry = data["items"][key]
+                        entry["deliverables"] = files
+                        entry["total_size_mb"] = round(sum(f["size_bytes"] for f in files) / (1024 * 1024), 2)
+                        refreshed.append(key)
 
     with_locked_queue(_op)
     print(f"[SCAN COMPLETE] 新增入队: {len(added)} | 刷新文件清单: {len(refreshed)}")
@@ -341,7 +335,7 @@ def cmd_due(args: argparse.Namespace) -> None:
         }, ensure_ascii=False, indent=2))
         return
 
-    print(f"=== 黑皮K Google 云盘 3 天归档巡检 ({format_dt(now)}) ===")
+    print(f"=== VideoFactory Google 云盘 72h 归档巡检 ({format_dt(now)}) ===")
     print(f"\n[🚀 已满 3 天 · 待立即上传 Google Drive ({len(due_list)} 期)]")
     if not due_list:
         print("  (暂无到期项)")
@@ -349,7 +343,7 @@ def cmd_due(args: argparse.Namespace) -> None:
         print(f"  • {it['key']} | {it['total_size_mb']} MB ({len(it['deliverables'])} 文件) | 发布: {it['published_at'][:16]} | 已超出3天 +{overdue_h:.1f}h")
         print(f"    -> 目标云盘: Google Drive:/{it['gdrive_target_path']}/")
 
-    print(f"\n[⏳ 3 天本地留存期内 · 保留给主理人手发 X ({len(hold_list)} 期)]")
+    print(f"\n[⏳ 3 天本地留存期内 · 保留供多平台分发 ({len(hold_list)} 期)]")
     if not hold_list:
         print("  (暂无留存期项)")
     for it, remain_h in hold_list:
@@ -469,13 +463,13 @@ def cmd_cleanup_extras(args: argparse.Namespace) -> None:
     if args.dir:
         targets.append(Path(args.dir).expanduser().resolve())
     elif args.all_finished:
-        for series_folder in SERIES_MAP.values():
-            sdir = DESKTOP_ROOT / series_folder
-            if not sdir.is_dir():
-                continue
-            for ep_dir in sorted(sdir.iterdir()):
-                if ep_dir.is_dir() and not is_skip_dir(ep_dir.name) and has_final_video(ep_dir):
-                    targets.append(ep_dir)
+        if DESKTOP_ROOT.is_dir():
+            for sdir in sorted(DESKTOP_ROOT.iterdir()):
+                if not sdir.is_dir() or is_skip_dir(sdir.name):
+                    continue
+                for ep_dir in sorted(sdir.iterdir()):
+                    if ep_dir.is_dir() and not is_skip_dir(ep_dir.name) and has_final_video(ep_dir):
+                        targets.append(ep_dir)
     else:
         raise ValueError("请提供 --dir <目录> 或 --all-finished")
 
@@ -504,15 +498,15 @@ def cmd_set_drive_ids(args: argparse.Namespace) -> None:
             data["gdrive_series_folder_ids"][k] = v
 
     with_locked_queue(_op)
-    print("[OK] 已更新 Google Drive 根目录与 5 大栏目分类 Folder ID 映射。")
+    print("[OK] 已更新 Google Drive 根目录与分类 Folder ID 映射。")
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="黑皮K 全系列 3 天留存 -> Google Drive 归档队列工具")
+    parser = argparse.ArgumentParser(description="VideoFactory · 72h 留存 -> Google Drive 分类归档队列工具")
     sub = parser.add_subparsers(dest="cmd", required=True)
 
-    p_reg = sub.add_parser("register", help="成片发布后登记入 3 天留存归档队列")
-    p_reg.add_argument("--series", required=True, help="栏目编号 (01..05) 或完整栏目文件夹名")
+    p_reg = sub.add_parser("register", help="成片发布后登记入 72h 留存归档队列")
+    p_reg.add_argument("--series", default="", help="可选：自定义云盘分类文件夹名（留空自动取 --dir 上级目录名）")
     p_reg.add_argument("--episode", default="", help="期数文件夹名（默认取 --dir 目录名）")
     p_reg.add_argument("--dir", required=True, help="桌面成品期数目录路径")
     p_reg.add_argument("--published-at", default="", help="发布 ISO 时间（默认当前时间）")
@@ -525,13 +519,13 @@ def main() -> None:
 
     p_clean = sub.add_parser("cleanup-extras", help="删除 20s/30s 样片、测试片、预检图等一切非正片附属文件")
     p_clean.add_argument("--dir", default="", help="指定要清理的期数目录")
-    p_clean.add_argument("--all-finished", action="store_true", help="一键扫荡桌面 5 大栏目所有已有正片的期数目录")
+    p_clean.add_argument("--all-finished", action="store_true", help="一键扫荡交付目录下所有已有正片的期数目录")
     p_clean.add_argument("--include-docs", action="store_true", help="同时清理 .md/.txt/.srt 等附属文档")
     p_clean.add_argument("--hard", action="store_true", help="直接永久删除（默认安全移至废纸篓）")
     p_clean.add_argument("--dry-run", action="store_true", help="仅预览待清理文件，不实际删除")
     p_clean.set_defaults(func=cmd_cleanup_extras)
 
-    p_scan = sub.add_parser("scan", help="自动兜底扫描桌面 5 大栏目并补录未登记期数")
+    p_scan = sub.add_parser("scan", help="自动扫描交付目录下各分类子目录并补录未登记期数")
     p_scan.set_defaults(func=cmd_scan)
 
     p_due = sub.add_parser("due", help="查看已满 3 天待传 / 留存期内 / 已归档三类清单")
@@ -539,16 +533,16 @@ def main() -> None:
     p_due.set_defaults(func=cmd_due)
 
     p_mark = sub.add_parser("mark-uploaded", help="上传并核验 Google Drive 后回写归档完成状态")
-    p_mark.add_argument("--key", required=True, help="队列项 key，格式: <栏目文件夹>/<期数文件夹>")
+    p_mark.add_argument("--key", required=True, help="队列项 key，格式: <分类文件夹>/<期数文件夹>")
     p_mark.add_argument("--folder-id", required=True, help="Google Drive 远端期数文件夹 ID")
     p_mark.add_argument("--file-ids-json", default="{}", help="已上传文件名到 Drive File ID 的 JSON 映射")
     p_mark.add_argument("--root-id", default="", help="可选：回写 Google Drive 根目录 ID")
-    p_mark.add_argument("--series-folder-id", default="", help="可选：回写对应栏目分类文件夹 ID")
+    p_mark.add_argument("--series-folder-id", default="", help="可选：回写对应分类文件夹 ID")
     p_mark.set_defaults(func=cmd_mark_uploaded)
 
-    p_ids = sub.add_parser("set-drive-ids", help="保存 Google Drive 根目录与 5 大栏目分类 Folder ID")
-    p_ids.add_argument("--root-id", default="", help="Google Drive:/黑皮K-账号运营 根目录 ID")
-    p_ids.add_argument("--series-ids-json", default="{}", help="5 大栏目名到 Folder ID 的 JSON 映射")
+    p_ids = sub.add_parser("set-drive-ids", help="保存 Google Drive 根目录与分类 Folder ID")
+    p_ids.add_argument("--root-id", default="", help="Google Drive 归档根目录 ID")
+    p_ids.add_argument("--series-ids-json", default="{}", help="分类名到 Folder ID 的 JSON 映射")
     p_ids.set_defaults(func=cmd_set_drive_ids)
 
     p_prune = sub.add_parser("prune-large-local", help="对已核验上云的期数：生成 .webloc 快捷入口并将 >10MB 的大视频安全移至废纸篓")

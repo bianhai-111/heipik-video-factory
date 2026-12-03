@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 黑皮K 3.2 渲染前 10 秒静帧预检工具 (preflight_stills.mjs)
+ * VideoFactory 渲染前 10 秒静帧预检工具 (preflight_stills.mjs)
  * 在跑 6 分钟全片 MP4 渲染【之前】，复用单次 bundle + 单浏览器实例，
  * 10 秒内直出全片所有关键分镜的高清预览图，并可选叠加抖音真实 UI 安全区红框（避开顶 145px / 右 170px / 底 430px）！
  * 彻底消灭「全片渲完发现遮挡/换行又全片重渲」的时间与 Token 浪费，同时保证质量第一！
@@ -15,7 +15,7 @@ import fs from 'fs';
 import { execSync } from 'child_process';
 import { createRequire } from 'module';
 
-const MOTION_ROOT = '${STUDIO_ROOT:-./video-studio}/motion-engine';
+const MOTION_ROOT = process.env.REMOTION_PROJECT_DIR || process.cwd();
 const require = createRequire(path.join(MOTION_ROOT, 'package.json'));
 const { bundle } = require('@remotion/bundler');
 const { selectComposition, renderStill, openBrowser } = require('@remotion/renderer');

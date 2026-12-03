@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 黑皮K 5.8 · Google Flow 网页端零Token轮询批量出片脚本 (run_google_flow_batch.mjs)
+ * VideoFactory · Google Flow 网页端零Token轮询批量出片脚本 (run_google_flow_batch.mjs)
  * -------------------------------------------------------------------------------
  * 核心省 Token & 零爆内存设计：
  *   1. 直连主理人已登录的持久化 Chrome Beta (`http://127.0.0.1:9322`，绝不新开第二个 Chrome，内存仅 ~20 MB！)；
@@ -23,12 +23,13 @@ import http from 'node:http';
 import { execSync, spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 
-const require = createRequire('${STUDIO_ROOT:-./video-studio}/motion-engine/package.json');
+const __HERE = path.dirname(new URL(import.meta.url).pathname);
+const require = createRequire(process.env.REMOTION_PKG_JSON || path.resolve(process.cwd(), 'package.json'));
 const WebSocket = require('ws');
 
 const CDP_HOST = 'http://127.0.0.1:9322';
-const ENSURE_CHROME = '${STUDIO_ROOT:-./video-studio}/pipeline/scripts/ensure_chrome_ops.sh';
-const SHEET_SCRIPT = '${STUDIO_ROOT:-./video-studio}/pipeline/scripts/make_contact_sheet.py';
+const ENSURE_CHROME = path.join(__HERE, 'ensure_chrome_ops.sh');
+const SHEET_SCRIPT = process.env.CONTACT_SHEET_SCRIPT || path.resolve(__HERE, '../../06-remotion-safe-starter/scripts/make_contact_sheet.py');
 
 function parseArgs(argv) {
   const out = { timeoutSec: 300, pollSec: 8, dryRun: false };

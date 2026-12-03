@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-黑皮K 3.0 反 PPT 动态质检脚本 (motion_diff_audit.py)
+VideoFactory 反 PPT 动态质检脚本 (motion_diff_audit.py)
 抽帧计算视频每秒视觉动态变化率，强制拦截“静态死图 / 像 PPT 一样不动”的废片！
 规则：
   - 黄金前 5 秒（0-5s）：每秒平均帧差必须 >= 3.5（高密动态拉满）
