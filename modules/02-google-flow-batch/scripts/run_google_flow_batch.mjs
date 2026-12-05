@@ -3,11 +3,11 @@
  * VideoFactory · Google Flow 网页端零Token轮询批量出片脚本 (run_google_flow_batch.mjs)
  * -------------------------------------------------------------------------------
  * 核心省 Token & 零爆内存设计：
- *   1. 直连主理人已登录的持久化 Chrome Beta (`http://127.0.0.1:9322`，绝不新开第二个 Chrome，内存仅 ~20 MB！)；
- *   2. 读取 Stage 1 确认好的 `ai_video_shots.json`，本地自动填提示词 -> 触发生成 -> 本地静默轮询等出片
+ *   1. 后台静默直连本机已登录的持久化 Chrome (`http://127.0.0.1:9322`，绝不新开第二个 Chrome，内存仅 ~20 MB，绝不弹窗抢焦点！)；
+ *   2. 读取 `ai_video_shots.json`，本地自动填提示词 -> 触发生成 -> 本地静默轮询等出片
  *      -> 自动收集新生成的 mp4 并下载到本地 `out_dir` -> 自动调用 `make_contact_sheet.py` 拼 1 张验收联系表！
  *   3. 彻底消灭过去大模型调用 `chrome-devtools` MCP 来回点击等待的 30–60 轮空转 Token！
- *   4. 严格只用主理人 Ultra 网页端免费额度（零真钱 API 扣费）。
+ *   4. 严格只用 Google AI Pro/Ultra 网页端自带免费额度（零真钱 API 扣费）。
  *
  * 用法：
  *   node run_google_flow_batch.mjs --shots ai_video_shots.json --out-dir ./real_assets/flow_clips [--project-url https://flow.google.com/...] [--timeout-sec 300]
@@ -145,17 +145,15 @@ async function main() {
   let page = targets.find((t) => t.type === 'page' && (t.url || '').includes('flow.google.com'));
   if (!page) {
     const targetUrl = args.projectUrl || 'https://flow.google.com/';
-    const created = await new Promise((resolve, reject) => {
-      const req = http.request(`${CDP_HOST}/json/new?${encodeURIComponent(targetUrl)}`, { method: 'PUT' }, (res) => {
-        let d = '';
-        res.on('data', (c) => (d += c));
-        res.on('end', () => resolve(JSON.parse(d)));
-      });
-      req.on('error', reject);
-      req.end();
-    });
-    page = created;
+    // 严格通过浏览器级 WS 在后台静默开页（background: true），绝不弹窗抢占桌面焦点！
+    const ver = await httpGetJson(`${CDP_HOST}/json/version`);
+    const bcdp = new CDPClient(ver.webSocketDebuggerUrl);
+    await bcdp.connect();
+    const created = await bcdp.send('Target.createTarget', { url: targetUrl, background: true });
+    bcdp.close();
     await sleep(4500);
+    const after = await httpGetJson(`${CDP_HOST}/json/list`);
+    page = after.find((t) => t.id === created.targetId) || after.find((t) => t.type === 'page' && (t.url || '').includes('flow.google.com'));
   }
 
   const cdp = new CDPClient(page.webSocketDebuggerUrl);
@@ -163,6 +161,7 @@ async function main() {
   await cdp.send('Page.enable');
   await cdp.send('Runtime.enable');
   await cdp.send('Network.enable');
+  await cdp.send('Emulation.setFocusEmulationEnabled', { enabled: true }).catch(() => {});
   // Capture signed Flow CDN video URLs directly from Chrome network layer (works with 2026+ Flow thumbnail UI!)
   const cdnVideoUrls = new Map();
   const recordCdn = (url) => {

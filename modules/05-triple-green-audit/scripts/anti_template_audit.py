@@ -20,7 +20,7 @@ from PIL import Image
 
 
 def audit_anti_template(mp4_path: str, sample_step_sec: float = 2.0) -> int:
-    tmpdir = tempfile.mkdtemp(prefix="heipik_antitemplate_")
+    tmpdir = tempfile.mkdtemp(prefix="vf_antitemplate_")
     try:
         fps = 1.0 / sample_step_sec
         subprocess.run(

@@ -209,11 +209,12 @@ def cmd_register(args: argparse.Namespace) -> None:
     archive_dt = pub_dt + datetime.timedelta(hours=retention_h)
     key = item_key(series_folder, episode)
 
-    # 主理人铁律：正片通过首次上传/登记时，自动清理该期 20s/30s 样片与测试附属文件！
-    if not getattr(args, "no_cleanup", False) and has_final_video(ep_dir):
+    # v3.0 安全留存铁律：登记入队时绝不提前删除 20s/30s 样片与测试附属文件！
+    # 样片与正片一并在本地留满 72h，待 gdrive_archive_sync.py 上云字节校验通过后再统一清理。
+    if getattr(args, "cleanup_now", False) and has_final_video(ep_dir):
         cleaned = cleanup_episode_extras(ep_dir, dry_run=False, include_docs=getattr(args, "include_docs", False))
         if cleaned:
-            print(f"[AUTO-CLEAN] 已自动清理 {len(cleaned)} 个样片/测试附属文件（仅保留正片与封面）")
+            print(f"[CLEAN] 已按 --cleanup-now 清理 {len(cleaned)} 个样片/测试附属文件")
 
     def _op(data: Dict):
         prev = data["items"].get(key, {})

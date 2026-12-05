@@ -3,7 +3,7 @@ name: google-flow-batch
 description: 榨干 Google AI Pro/Ultra 订阅自带的免费视频与音乐权益：Google Flow 网页端零轮询批量出电影空镜（20MB 极低内存直连 Chrome）+ Google Flow Music (Lyria 3.5) 免费无损 WAV/分轨原创配乐实战。
 ---
 
-# 模块 02：Google Flow 免费视频批量出片 + Flow Music 原创无损配乐（v2.0）
+# 模块 02：Google Flow 后台静默批量出片 + Flow Music 原创无损配乐（v3.0）
 
 ## 订阅自带免费额度速查（2026 实测）
 | 权益项 | Google AI Pro (`$19.99/月`) | Google AI Ultra | 核心亮点 |
@@ -13,10 +13,12 @@ description: 榨干 Google AI Pro/Ultra 订阅自带的免费视频与音乐权�
 
 ---
 
-## 一、Google Flow 网页端零轮询批量出视频
+## 一、Google Flow 网页端零弹窗后台批量出视频（v3.0 静默升级）
 直接通过 Chrome DevTools Protocol（CDP）直连本机已登录的持久化 Chrome，内存仅 `~20 MB`，无需反复用大模型截图轮询烧 Token：
-- `scripts/ensure_chrome_ops.sh`：一键启动并保活带远程调试端口（默认 `9322`）的独立 Chrome（首次请手动登录一次你的 Google 账号）。
-- `scripts/run_google_flow_batch.mjs`：读取 `ai_video_shots.json`，批量提交提示词并静默下载视频到本地。
+- **v3.0 零弹窗不抢焦点修复**：
+  - `scripts/ensure_chrome_ops.sh` 改用 macOS `open -g -n -a` **后台静默拉起**，彻底解决启动浏览器时弹到工作窗口最前面的痛点；
+  - `scripts/run_google_flow_batch.mjs` 改用浏览器级 `Target.createTarget({ background: true })` + `Emulation.setFocusEmulationEnabled({ enabled: true })`，**全程后台静默生片与下载，绝不调用 `Page.bringToFront` / `Target.activateTarget` 抢你桌面焦点**！
+- **按需精用原则（0–3 段，绝不硬凑）**：已有高质量官方实机/无头网页录屏时不必硬凑 AI 视频，把 Flow 留给现实拍不到的抽象转场、商业暗喻或视觉高潮段（且每段全片最多出镜 1 次，绝不重复充数）。
 
 ```bash
 # 1. 启动/检查持久化 Chrome 调试端口

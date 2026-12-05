@@ -31,16 +31,24 @@ FOLDER_MIME = "application/vnd.google-apps.folder"
 ID_RE = re.compile(r"\(ID:\s*([A-Za-z0-9_-]+)\)")
 
 
-def run_cmd(cmd: List[str], check: bool = True, retries: int = 1) -> subprocess.CompletedProcess:
+def run_cmd(cmd: List[str], check: bool = True, retries: int = 3) -> subprocess.CompletedProcess:
     last = None
     for attempt in range(1, retries + 1):
         p = subprocess.run(cmd, capture_output=True, text=True)
         last = p
         if p.returncode == 0:
             return p
+        err_text = (p.stderr or "") + "\n" + (p.stdout or "")
+        is_rate_limit = ("rateLimitExceeded" in err_text or "RATE_LIMIT_EXCEEDED" in err_text)
+        wait_s = (15 * attempt) if is_rate_limit else (3 * attempt)
         if attempt < retries:
-            print(f"  [RETRY {attempt}/{retries}] {' '.join(cmd[:4])} failed: {(p.stderr or p.stdout).strip()[:160]}", flush=True)
-            time.sleep(2 * attempt)
+            print(
+                f"  [RETRY {attempt}/{retries}] {' '.join(cmd[:4])} "
+                f"({'rate-limit backoff' if is_rate_limit else 'error'}, sleep {wait_s}s): "
+                f"{err_text.strip()[:140]}",
+                flush=True,
+            )
+            time.sleep(wait_s)
     if check:
         raise RuntimeError(f"Command failed ({last.returncode}): {' '.join(cmd)}\nSTDOUT: {last.stdout}\nSTDERR: {last.stderr}")
     return last

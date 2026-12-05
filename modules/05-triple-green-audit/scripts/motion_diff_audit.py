@@ -18,7 +18,7 @@ from PIL import Image
 
 
 def audit_video(mp4_path: str, fps: int = 2, hook_min_diff: float = 3.0, body_min_diff: float = 1.0) -> int:
-    tmpdir = tempfile.mkdtemp(prefix="heipik_motion_audit_")
+    tmpdir = tempfile.mkdtemp(prefix="vf_motion_audit_")
     try:
         cmd = [
             "ffmpeg", "-v", "error", "-i", mp4_path,

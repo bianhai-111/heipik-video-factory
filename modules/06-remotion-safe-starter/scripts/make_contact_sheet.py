@@ -151,7 +151,7 @@ def main():
 
     tiles = []
     manifest = []
-    tmpdir = tempfile.mkdtemp(prefix="heipik_sheet_")
+    tmpdir = tempfile.mkdtemp(prefix="vf_sheet_")
 
     try:
         # Collect images

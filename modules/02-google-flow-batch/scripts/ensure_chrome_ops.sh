@@ -1,16 +1,17 @@
 #!/usr/bin/env bash
-# VideoFactory 外部持久化发布浏览器启动与保活脚本
-# 作用：通过 macOS LaunchServices (open -na) 独立启动 Google Chrome Beta（PPID=1），
-#      与 Antigravity / MCP 生命周期完全解耦 —— 关闭或重启反重力绝不关闭该浏览器！
+# VideoFactory 外部持久化浏览器后台静默启动与保活脚本
+# 作用：通过 macOS LaunchServices (open -g -n -a) 在后台静默启动独立 Chrome（PPID=1），
+#      1) 与 AI IDE / MCP 生命周期完全解耦 —— 关闭或重启 IDE 绝不关闭该浏览器；
+#      2) 强制 `-g` 后台启动 —— 绝不抢占你当前工作窗口的前台焦点！
 # 端口：http://127.0.0.1:9322 （专属端口，避开系统默认 9222 冲突）
-# 配置：保留 --password-store=basic --use-mock-keychain 以 100% 兼容原有 chrome-ops-profile 登录态
+# 配置：保留 --password-store=basic --use-mock-keychain 以保持独立 profile 登录态持久化
 
 set -euo pipefail
 
-PORT="${HEIPIK_CHROME_PORT:-9322}"
+PORT="${VIDEO_FACTORY_CHROME_PORT:-${HEIPIK_CHROME_PORT:-9322}}"
 PROFILE_DIR="${CHROME_OPS_PROFILE_DIR:-$HOME/.video-factory-chrome-profile}"
-CHROME_APP="/Applications/Google Chrome Beta.app"
-START_URL="${1:-https://creator.douyin.com/creator-micro/content/manage}"
+CHROME_APP="${CHROME_APP_PATH:-/Applications/Google Chrome Beta.app}"
+START_URL="${1:-https://flow.google.com/}"
 
 if curl -sf "http://127.0.0.1:${PORT}/json/version" >/dev/null 2>&1; then
   echo "[OK] VideoFactory 独立发布浏览器已在 http://127.0.0.1:${PORT} 运行中"
@@ -38,8 +39,8 @@ fi
 
 mkdir -p "${PROFILE_DIR}"
 
-# 通过 macOS open -na 拉起：父进程直接归属 launchd (PID 1)，完全脱离 Antigravity / Terminal 生命周期！
-open -na "${CHROME_APP}" --args \
+# 通过 macOS open -g -n -a 后台静默拉起：父进程归属 launchd (PID 1) 且绝不抢占桌面焦点！
+open -g -n -a "${CHROME_APP}" --args \
   --remote-debugging-port="${PORT}" \
   --user-data-dir="${PROFILE_DIR}" \
   --password-store=basic \

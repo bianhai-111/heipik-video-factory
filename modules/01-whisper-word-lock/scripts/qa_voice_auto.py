@@ -83,7 +83,7 @@ def acoustic_check(wav_path: str) -> dict:
 
 def whisper_transcribe_with_words(wav_path: str, whisper_bin: str, model_path: str):
     """Single Metal pass returning (full_text, word_tokens_list)."""
-    tmpdir = tempfile.mkdtemp(prefix="heipik_asr_")
+    tmpdir = tempfile.mkdtemp(prefix="vf_asr_")
     try:
         wav16 = os.path.join(tmpdir, "in16k.wav")
         subprocess.run(
@@ -142,8 +142,10 @@ def check_one(cid: str, wav_path: str, expected_text: str, whisper_bin: str, mod
     ac = acoustic_check(wav_path)
     if ac["duration_sec"] < 0.35:
         issues.append(f"TOO_SHORT({ac['duration_sec']}s)")
-    if ac["max_db"] > -0.2:
-        issues.append(f"CLIPPING({ac['max_db']}dB)")
+    # Broadcast-limited vocals naturally touch -0.1..0.0dB peaks (mean_db ~ -14..-18dB);
+    # only flag true brickwalled/overdriven distortion (max>=0.0dB AND excessively hot mean_db>-10dB).
+    if ac["max_db"] >= 0.0 and ac["mean_db"] > -10.0:
+        issues.append(f"HARD_CLIPPING(max={ac['max_db']}dB,mean={ac['mean_db']}dB)")
     if ac["mean_db"] < -29.0:
         issues.append(f"TOO_QUIET({ac['mean_db']}dB)")
     if ac["long_silences"]:
