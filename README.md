@@ -1,4 +1,4 @@
-# HeipiK-VideoFactory · 模块化 AI 视频自动化架构与技能库（v3.0 全量优化版）
+# HeipiK-VideoFactory · 模块化 AI 视频自动化架构与技能库（v4.0 / 2.0 升级全量版）
 
 > **设计理念**：**只开源通用方法论、底层架构与独立工程模块**——不捆绑笨重整套私有流水线，**绝不包含任何私人声音/声纹模型、私有频道栏目、个人路径、项目 ID、Cookie 或 API Key**。把本仓库丢给你的 AI（Antigravity / Cursor / Claude Code），让 AI 读取下表后**自由按需选装任意模块**！
 >
@@ -6,7 +6,18 @@
 
 ---
 
-## 🚀 v3.0 重磅优化亮点（彻底修掉旧版 6 大真实生产坑！）
+## 🆕 v2.0 / v4.0 谷歌剪辑 2.0 重磅新增（模块 `10`–`13`）
+
+| 新增模块 | 核心解决什么痛点？ |
+| :---: | :--- |
+| **`10` 官方 Remotion × Antigravity 插件底座** | 一行命令装官方插件 + `remotion-dev/skills` 技能包，零基础直达 60 分；附 3 条反 PPT 起手主指令模板 |
+| **`11` 1,226 商用安全开源动效中文速查库** | 聚合 8 大 MIT / Apache-2.0 开源库（含 `Remocn` / `video-shotcraft` / `remotion-bits` / `skillry-skills` 等），剔除非商用雷区，**Theme × Shot 解耦**，0.05s 中文搜词点菜组装 |
+| **`12` 15 秒外科手术级局部补帧** | 改 1 个错字或 2 秒画面不再整片重渲半小时，`--ranges "F0-F1,F2-F3"` 帧区间原位无损拼接并保留原音轨 |
+| **`13` 反 PPT 帧差安检 + 一页纸品味红线本** | 源码级单镜 `<= 6.5s` 检查 + 像素级帧差活跃度门禁 + 一页纸审美红线模板（拒绝两万字规则把 AI 塞傻） |
+
+---
+
+## 🚀 核心架构亮点（彻底修掉旧版 6 大真实生产坑！）
 
 | 优化项 | 旧版（v1/v2）真实痛点 | v3.0 底层架构级修复 | 所在模块 |
 | :--- | :--- | :--- | :---: |
@@ -23,13 +34,13 @@
 
 ```text
 请先读取 https://github.com/bianhai-111/heipik-video-factory 根目录的 README.md 模块目录表与 ARCHITECTURE.md，
-列出 01–09 九个独立模块的功能与依赖，然后问我想选装哪几个模块；
+列出 01–13 十三个独立模块的功能与依赖，然后问我想选装哪几个模块；
 等我回复编号后，只下载并配置我选中的模块（不要安装未选中的模块）。
 ```
 
 ---
 
-## 📦 模块目录总表（01–09 · AI 可直读 · 自由按需点选）
+## 📦 模块目录总表（01–13 · AI 可直读 · 自由按需点选）
 
 | 编号 | 模块名称 | 核心能力（解决什么痛点） | 路径（AI 读取入口） | 依赖 / 适用前提 |
 | :---: | :--- | :--- | :--- | :--- |
@@ -41,7 +52,11 @@
 | **`06`** | **Remotion 极速渲染、15 秒补帧与安全区起手包** | **`fast_render_patch.py`**（JPEG-96 极速渲染 + 跨窗 16GB 锁 + **15 秒外科局部补帧**免整片重渲）+ >2 分钟长视频按章拆分 TSX 规范 + 16 帧安全区红框联系表 + 动态光晕底 | [`modules/06-remotion-safe-starter/SKILL.md`](modules/06-remotion-safe-starter/SKILL.md) | Node.js + Remotion 4 + `ffmpeg` + Python 3 |
 | **`07`** | **🆕 零弹窗静默抓视频 & 100% 不可见无头网页录屏** | **彻底告别弹窗抢焦点！** 抗 429 单并发 `yt-dlp` B-roll 切片与多图实景猎手 `fetch_real_media.py` + **`capture_web_headless.mjs`**（完全不可见 `--headless=new` 网页平滑滚动录屏/2x 截图） | [`modules/07-silent-media-capture/SKILL.md`](modules/07-silent-media-capture/SKILL.md) | `yt-dlp` + `ffmpeg` + Node.js + 本地 Chrome |
 | **`08`** | **🆕 零本机内存云端突发渲染器（8核32GB · 自动关机）** | 彻底解放 16GB 笔记本！全环境变量驱动的云端 Remotion 渲染客户端 + Ubuntu 24.04 一键初始化（含中文字体映射 + **15 分钟空闲 `systemd` 自动 `poweroff` 看门狗**，闲置 `$0`） | [`modules/08-cloud-render-burst/SKILL.md`](modules/08-cloud-render-burst/SKILL.md) | `gcloud` CLI + `rsync` + `ffmpeg` + Python 3 |
-| **`09`** | **🆕 反固定模板移动端高点击封面六维深度方法论** | 拒绝死板 CSS 模板！拆解 120px 缩略图 0.2s 法则、左下点赞区零遮挡、4–10 字认知失调钩子、雕塑感主视觉、7 大动态构图原型轮换、**异形边缘微缩场景贴片**、主页 60% 亮 / 40% 暗节奏与 5 项肉眼 QA | [`modules/09-cover-craft-methodology/SKILL.md`](modules/09-cover-craft-methodology/SKILL.md) | 纯方法论 Skill（适配任意生图模型 / 封面工具） |
+| **`09`** | **反固定模板移动端高点击封面六维深度方法论** | 拒绝死板 CSS 模板！拆解 120px 缩略图 0.2s 法则、左下点赞区零遮挡、4–10 字认知失调钩子、雕塑感主视觉、7 大动态构图原型轮换、**异形边缘微缩场景贴片**、主页 60% 亮 / 40% 暗节奏与 5 项肉眼 QA | [`modules/09-cover-craft-methodology/SKILL.md`](modules/09-cover-craft-methodology/SKILL.md) | 纯方法论 Skill（适配任意生图模型 / 封面工具） |
+| **`10`** | **🆕 官方 Remotion × Google Antigravity 插件底座** | 一行命令安装 `remotion-dev/antigravity-plugin` + `remotion-dev/skills` 技能包，附 3 条告别 PPT 的起手黄金指令模板 | [`modules/10-remotion-antigravity-official/SKILL.md`](modules/10-remotion-antigravity-official/SKILL.md) | Antigravity CLI / Node.js / Remotion 4 |
+| **`11`** | **🆕 1,226 商用安全开源动效中文速查库** | 聚合 8 大 MIT / Apache-2.0 开源库（`Remocn` / `video-shotcraft` / `remotion-bits` / `skillry-skills` 等），剔除非商用协议；`search_motion.py` 0.05s 中文意图检索 + Theme × Shot 解耦 | [`modules/11-motion-warehouse-1226/SKILL.md`](modules/11-motion-warehouse-1226/SKILL.md) | Git + Python 3 |
+| **`12`** | **🆕 15 秒外科手术级局部补帧脚本** | `patch_frames_ranges.py` 支持 `--ranges "F0-F1,F2-F3"` 仅重渲改动帧并无损拼回原音轨（`-c:a copy`），彻底告别改 1 处错字重渲整片 | [`modules/12-surgical-patch-frames-15s/SKILL.md`](modules/12-surgical-patch-frames-15s/SKILL.md) | Node.js + Remotion 4 + `ffmpeg` + Python 3 |
+| **`13`** | **🆕 反 PPT 帧差安检 + 一页纸审美红线本** | `beat_density_lint.py`（源码级单镜 `<= 6.5s` / 反套壳）+ `motion_diff_audit.py`（像素级帧差活跃度门禁）+ `taste_redlines_template.md` 一页纸精炼审美模板 | [`modules/13-anti-ppt-gate-and-slim-taste/SKILL.md`](modules/13-anti-ppt-gate-and-slim-taste/SKILL.md) | Python 3 + `ffmpeg` + NumPy/Pillow |
 
 ---
 

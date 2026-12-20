@@ -1,6 +1,12 @@
 # VideoFactory v3.0 · 全自动 AI 视频工厂底层架构与方法论蓝图 (`ARCHITECTURE.md`)
 
-> **文档定位**：本文件完整沉淀一套面向 16GB 笔记本 + AI Agent（Antigravity / Cursor / Claude Code）+ Remotion 的**通用短视频/中长视频自动化生产架构与方法论**。不包含任何私人声纹、私有频道栏目、个人路径或密钥，任何创作者均可按此蓝图自由组合 [`modules/01` – `09`](README.md) 搭建自己的视频工厂。
+> **文档定位**：本文件完整沉淀一套面向 16GB 笔记本 + AI Agent（Antigravity / Cursor / Claude Code）+ Remotion 的**通用短视频/中长视频自动化生产架构与方法论**。不包含任何私人声纹、私有频道栏目、个人路径或密钥，任何创作者均可按此蓝图自由组合 [`modules/01` – `13`](README.md) 搭建自己的视频工厂。
+
+## 零、v2.0 新增扩展层（模块 `10`–`13`）
+- **`10` 官方底座层**：接入 `remotion-dev/antigravity-plugin` 与 `remotion-dev/skills` 官方技能包，省去从零手教 Remotion 规则。
+- **`11` 商用安全动效乐高库**：聚合 8 大 MIT / Apache-2.0 仓库（`Remocn` / `video-shotcraft` / `remotion-bits` / `skillry-skills` 等），实现动效结构与配色皮肤解耦，按口播中文意图 0.05s 点菜调用。
+- **`12` 15 秒外科补帧器**：`patch_frames_ranges.py` 仅重渲改动帧并无损 splice 回原音轨，杜绝整片重渲浪费。
+- **`13` 精炼品味 + 帧差双门禁**：用一页纸 `taste_redlines.md` 取代几万字臃肿提示词，配合 `beat_density_lint.py` 与 `motion_diff_audit.py` 严防虎头蛇尾 PPT 病。
 
 ---
 
